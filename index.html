@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo and Signature Resizer</title>
+<meta name="description" content="Free photo and signature resizer for IBPS, SSC, UPSC, JEE, NEET and PAN forms. Set exact pixels and KB, hide Aadhaar digits, merge documents into one PDF. Nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Rozha+One&display=swap" rel="stylesheet">
+<style>
+/* Plan: a government form you can actually fill. Ledger-paper ground, indigo ink, one rubber stamp as the loud element. Single column of numbered form steps beside a result slip. */
+:root{--paper:#eef1ea;--sheet:#fbfcf8;--ink:#16203a;--muted:#465066;--line:#c6cdbf;--accent:#4b2e9e;--ok:#1d7448;--bad:#b3261e;--warn:#94570a;
+--display:"Rozha One",Georgia,serif;--body:"Hind","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#11141b;--sheet:#191e29;--ink:#e8ebf2;--muted:#9aa4b8;--line:#2e3646;--accent:#b3a2ff;--ok:#58c890;--bad:#ff8a80;--warn:#f0b35a}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#11141b;--sheet:#191e29;--ink:#e8ebf2;--muted:#9aa4b8;--line:#2e3646;--accent:#b3a2ff;--ok:#58c890;--bad:#ff8a80;--warn:#f0b35a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--body)}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.mast{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.mast h1{font:400 clamp(30px,6vw,46px)/1.05 var(--display);letter-spacing:.01em}
+.mast p{margin:6px 0 0;max-width:46ch;color:var(--muted)}
+.local{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;border:1.5px solid var(--ok);color:var(--ok);padding:7px 10px;border-radius:3px}
+</style>
+<header class="mast">
+  <div>
+    <h1>Photo and Signature Resizer</h1>
+    <p>Resize your photo and signature to the exact pixels and KB for IBPS, SSC, UPSC, JEE, NEET and PAN forms. Hide Aadhaar digits and merge documents into one PDF too.</p>
+  </div>
+  <div class="local">Nothing is uploaded. Files stay on this device.</div>
+</header>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs a{text-decoration:none;color:var(--ink);border:1.5px solid var(--line);background:var(--sheet);padding:9px 14px;border-radius:3px;font-weight:500}
+.tabs a[aria-current="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+</style>
+<nav class="tabs" aria-label="Tools">
+  <a href="#photo" id="tab-photo">Photo and signature</a>
+  <a href="#mask" id="tab-mask">Hide ID digits</a>
+  <a href="#pdf" id="tab-pdf">Make one PDF</a>
+</nav>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.step{display:flex;flex-direction:column;gap:10px;min-width:0}
+.step h3{font:600 17px/1.3 var(--body);display:flex;gap:10px;align-items:baseline}
+.step h3 b{font:500 12px var(--mono);border:1.5px solid var(--ink);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;flex:none}
+label{font-size:15px;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+select,input[type=number]{background:var(--sheet);border:1.5px solid var(--line);border-radius:3px;padding:9px 10px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+input[type=number]{font-family:var(--mono)}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:420px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.note{font-size:15px;color:var(--muted);margin:0}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:3px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{border:1.5px dashed var(--muted);border-radius:4px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.drop span{font-size:15px;color:var(--muted)}
+.stage{display:grid;place-items:center;background:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--line) 60%,transparent) 23px 24px);border:1px solid var(--line);border-radius:3px;padding:12px;min-width:0}
+canvas{max-width:100%;height:auto;display:block;touch-action:none}
+#crop{cursor:grab;max-height:340px;width:auto}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.slip{position:sticky;top:12px}
+.slip h2{font:400 22px/1.1 var(--display)}
+.out{display:grid;place-items:center;min-height:150px;background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:12px}
+.out img{max-width:100%;max-height:300px;display:block;box-shadow:0 0 0 1px var(--line)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.facts div{border-top:1px solid var(--line);padding-top:6px}
+.facts dt{font-size:14px;color:var(--muted)}
+.facts dd{margin:0;font:500 18px var(--mono);font-variant-numeric:tabular-nums}
+.stamp{align-self:flex-start;font:600 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;border:2.5px double currentColor;padding:9px 12px;border-radius:4px;transform:rotate(-3deg);color:var(--muted)}
+.stamp.ok{color:var(--ok)}.stamp.bad{color:var(--bad)}
+.msg{font-size:15px;margin:0;min-height:1.5em}
+.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
+</style>
+
+<section id="panel-photo" aria-labelledby="tab-photo">
+  <div class="tool">
+    <div class="sheet">
+      <div class="step">
+        <h3><b>1</b>Which form is it for?</h3>
+        <label for="preset">Form and document
+          <select id="preset"></select>
+        </label>
+        <div class="grid4">
+          <label for="pw">Width px<input id="pw" type="number" min="20" max="4000" inputmode="numeric" placeholder="any"></label>
+          <label for="ph">Height px<input id="ph" type="number" min="20" max="4000" inputmode="numeric" placeholder="any"></label>
+          <label for="kmin">Min KB<input id="kmin" type="number" min="0" max="5000" inputmode="numeric" placeholder="none"></label>
+          <label for="kmax">Max KB<input id="kmax" type="number" min="1" max="5000" inputmode="numeric" placeholder="none"></label>
+        </div>
+        <p class="note" id="presetNote"></p>
+      </div>
+      <div class="step">
+        <h3><b>2</b>Add your image and frame it</h3>
+        <div class="drop" id="dropPhoto">
+          <span id="photoName">Sample image. Add your own to replace it.</span>
+          <button class="btn ghost" type="button" id="pickPhoto">Choose image</button>
+          <input id="filePhoto" type="file" accept="image/*" hidden>
+        </div>
+        <div class="stage"><canvas id="crop" width="400" height="460" aria-label="Crop preview. Drag to move the image."></canvas></div>
+        <label for="zoom">Zoom (drag the picture to move it)
+          <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+        </label>
+        <label class="check" for="clean"><input id="clean" type="checkbox"> Whiten the paper and darken the ink (for signatures and thumb prints)</label>
+      </div>
+    </div>
+
+    <aside class="sheet slip" aria-live="polite">
+      <h2>Ready to upload</h2>
+      <div class="out"><img id="outImg" alt="Resized result"></div>
+      <span class="stamp" id="stamp">Working</span>
+      <dl class="facts">
+        <div><dt>Dimensions</dt><dd id="outDims">–</dd></div>
+        <div><dt>File size</dt><dd id="outSize">–</dd></div>
+      </dl>
+      <p class="msg" id="photoMsg"></p>
+      <div class="step">
+        <h3><b>3</b>Save it</h3>
+        <div class="row"><button class="btn" type="button" id="savePhoto" disabled>Save JPG</button></div>
+        <p class="note">On a phone you can also press and hold the picture above to save it.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section id="panel-mask" aria-labelledby="tab-mask" hidden>
+  <div class="tool">
+    <div class="sheet">
+      <div class="step">
+        <h3><b>1</b>Add a photo or scan of the ID</h3>
+        <div class="drop" id="dropMask">
+          <span id="maskName">Sample card, not a real ID. Add your own to replace it.</span>
+          <button class="btn ghost" type="button" id="pickMask">Choose image</button>
+          <input id="fileMask" type="file" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="step">
+        <h3><b>2</b>Drag over the digits to hide</h3>
+        <div class="stage"><canvas id="maskCv" width="860" height="540" style="cursor:crosshair" aria-label="ID image. Drag to draw a black box."></canvas></div>
+        <div class="row">
+          <button class="btn ghost" type="button" id="maskUndo">Undo last box</button>
+          <button class="btn ghost" type="button" id="maskClear">Remove all boxes</button>
+        </div>
+      </div>
+    </div>
+    <aside class="sheet slip">
+      <h2>Share less of your ID</h2>
+      <p class="note" style="font-size:15px;color:var(--ink)">For Aadhaar, cover the first 8 digits and leave the last 4 visible, the same way a masked Aadhaar shows it. Cover the QR code too if the person asking does not need it.</p>
+      <p class="note">The saved copy has the boxes burned in. The digits underneath are gone from that file, and so is the photo's location data.</p>
+      <div class="step">
+        <h3><b>3</b>Save the masked copy</h3>
+        <div class="row"><button class="btn" type="button" id="saveMask">Save JPG</button></div>
+        <p class="msg" id="maskMsg"></p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-width:0}
+.list .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.list .kind{font:500 11px var(--mono);text-transform:uppercase;color:var(--muted);flex:none}
+.list button{border:1px solid var(--line);background:transparent;border-radius:3px;min-width:34px;height:34px;cursor:pointer}
+.empty{color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:3px;padding:14px}
+</style>
+<section id="panel-pdf" aria-labelledby="tab-pdf" hidden>
+  <div class="tool">
+    <div class="sheet">
+      <div class="step">
+        <h3><b>1</b>Add pages</h3>
+        <div class="drop" id="dropPdf">
+          <span>Photos of documents, scans, or existing PDFs.</span>
+          <button class="btn ghost" type="button" id="pickPdf">Choose files</button>
+          <input id="filePdf" type="file" accept="image/*,application/pdf" multiple hidden>
+        </div>
+      </div>
+      <div class="step">
+        <h3><b>2</b>Put them in order</h3>
+        <ul class="list" id="pdfList"></ul>
+        <div class="empty" id="pdfEmpty">Nothing added yet. For example: add the front and back of a marksheet as two photos and get one PDF.</div>
+      </div>
+    </div>
+    <aside class="sheet slip" aria-live="polite">
+      <h2>One PDF, under the limit</h2>
+      <label for="pdfMax">Keep the PDF under (KB). Leave empty for best quality.
+        <input id="pdfMax" type="number" min="20" max="20000" inputmode="numeric" placeholder="e.g. 300">
+      </label>
+      <p class="note">Photos are shrunk to meet the limit. Pages from PDFs you add are copied as they are and cannot be shrunk here.</p>
+      <div class="step">
+        <h3><b>3</b>Build and save</h3>
+        <div class="row"><button class="btn" type="button" id="savePdf" disabled>Build PDF</button></div>
+        <span class="stamp" id="pdfStamp" hidden></span>
+        <p class="msg" id="pdfMsg"></p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:15px;max-width:75ch}
+footer p{margin:0 0 6px}
+</style>
+<footer>
+  <p>Sizes in the form list were collected from published guides in December 2026. Authorities change them with each notification, so check your form's own instructions. Every number above can be edited.</p>
+  <p>Photo and Signature Resizer is an independent tool. It is not connected to any government body or exam authority.</p>
+</footer>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var KB=1024;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function toBlob(c,q){return new Promise(function(r){c.toBlob(r,"image/jpeg",q)})}
+function fmtKB(n){var k=n/KB;return (k<100?k.toFixed(1):Math.round(k))+" KB"}
+function mk(w,h){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+
+/* ---------- saving ---------- */
+var dl=null;
+try{ if(window.claude&&typeof window.claude.use==="function"){ window.claude.use("downloads").then(function(d){dl=d}).catch(function(){}) } }catch(e){}
+function save(name,blob,msgEl){
+  function say(t,cls){ if(msgEl){msgEl.textContent=t;msgEl.className="msg"+(cls?" "+cls:"")} }
+  if(dl){
+    return dl.save({filename:name,data:blob}).then(function(){say("Saved as "+name+".")}).catch(function(e){
+      if(e&&e.code==="declined") say("Save cancelled.","warn");
+      else if(e&&e.code==="rate_limited") say("A save is already waiting. Finish that one, then try again.","warn");
+      else say("Could not save from this view. Open the page in a browser and try again.","bad");
+    });
+  }
+  try{
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    say("Saved as "+name+". If nothing downloaded, press and hold the picture to save it.");
+  }catch(e){ say("Could not save from this view. Open the page in a browser and try again.","bad") }
+  return Promise.resolve();
+}
+
+/* ---------- loading images ---------- */
+function fileToCanvas(file,cap){
+  function done(src,w,h){
+    var k=Math.min(1,(cap||4000)/Math.max(w,h)),c=mk(w*k,h*k),x=c.getContext("2d");
+    x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";
+    x.drawImage(src,0,0,c.width,c.height);return c;
+  }
+  var viaImg=function(){return new Promise(function(res,rej){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){try{res(done(im,im.naturalWidth,im.naturalHeight))}catch(e){rej(e)}URL.revokeObjectURL(u)};
+    im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("unreadable"))};im.src=u;
+  })};
+  if(window.createImageBitmap){
+    return createImageBitmap(file,{imageOrientation:"from-image"}).then(function(b){return done(b,b.width,b.height)}).catch(viaImg);
+  }
+  return viaImg();
+}
+var UNREADABLE="This file could not be read as a picture. If it is a HEIC photo from an iPhone, take a screenshot of it or export it as JPG first.";
+function wireDrop(zone,input,btn,onFiles){
+  btn.addEventListener("click",function(){input.click()});
+  input.addEventListener("change",function(){ if(input.files.length) onFiles([].slice.call(input.files)); input.value="" });
+  zone.addEventListener("dragover",function(e){e.preventDefault();zone.classList.add("over")});
+  zone.addEventListener("dragleave",function(){zone.classList.remove("over")});
+  zone.addEventListener("drop",function(e){e.preventDefault();zone.classList.remove("over");
+    var f=e.dataTransfer&&e.dataTransfer.files; if(f&&f.length) onFiles([].slice.call(f))});
+}
+
+/* ---------- JPEG helpers ---------- */
+function padJpeg(bytes,need){
+  var pos=2; if(bytes[2]===0xFF&&bytes[3]===0xE0) pos=4+((bytes[4]<<8)|bytes[5]);
+  var segs=[],total=0;
+  while(need>0){ var n=Math.max(1,Math.min(need-4,65533)); segs.push(n); total+=n+4; need-=n+4 }
+  var out=new Uint8Array(bytes.length+total); out.set(bytes.subarray(0,pos),0); var o=pos;
+  segs.forEach(function(n){ out[o++]=0xFF;out[o++]=0xFE;out[o++]=((n+2)>>8)&255;out[o++]=(n+2)&255; out.fill(0x20,o,o+n); o+=n });
+  out.set(bytes.subarray(pos),o); return out;
+}
+function setDpi(b,dpi){
+  if(b[2]===0xFF&&b[3]===0xE0&&b[6]===0x4A&&b[7]===0x46&&b[8]===0x49&&b[9]===0x46&&b[10]===0){
+    b[13]=1;b[14]=(dpi>>8)&255;b[15]=dpi&255;b[16]=(dpi>>8)&255;b[17]=dpi&255;
+  }
+}
+function cleanInk(x,w,h){
+  var d=x.getImageData(0,0,w,h),p=d.data,hist=new Uint32Array(256),i,l,n=w*h;
+  for(i=0;i<p.length;i+=4){ hist[(p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114)|0]++ }
+  var acc=0,paper=255; for(l=255;l>=0;l--){ acc+=hist[l]; if(acc>=n*0.25){paper=l;break} }
+  var hi=Math.max(60,paper*0.9),lo=Math.max(20,paper*0.5);
+  for(i=0;i<p.length;i+=4){
+    l=p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114; var t=clamp((l-lo)/(hi-lo),0,1);
+    p[i]=255*t+p[i]*0.55*(1-t); p[i+1]=255*t+p[i+1]*0.55*(1-t); p[i+2]=255*t+p[i+2]*0.55*(1-t);
+  }
+  x.putImageData(d,0,0);
+}
+
+/* ---------- photo and signature tool ---------- */
+var PRESETS=[
+ {g:"IBPS (PO, Clerk, RRB)",items:[
+  {id:"ibps-photo",n:"Photograph",w:200,h:230,min:20,max:50,dpi:200,file:"photo.jpg",note:"IBPS asks for 200 × 230 px, 20 to 50 KB, JPG."},
+  {id:"ibps-sign",n:"Signature",w:140,h:60,min:10,max:20,dpi:200,clean:1,file:"signature.jpg",note:"IBPS asks for 140 × 60 px, 10 to 20 KB. Sign in black ink on white paper, not in capitals."},
+  {id:"ibps-thumb",n:"Left thumb impression",w:240,h:240,min:20,max:50,dpi:200,clean:1,file:"thumb.jpg",note:"IBPS asks for 240 × 240 px, 20 to 50 KB."},
+  {id:"ibps-decl",n:"Handwritten declaration",w:800,h:400,min:50,max:100,dpi:200,clean:1,file:"declaration.jpg",note:"IBPS asks for 800 × 400 px, 50 to 100 KB. Write it yourself, in English, not in capitals."}]},
+ {g:"SSC (CGL, CHSL, MTS, GD)",items:[
+  {id:"ssc-sign",n:"Signature",min:10,max:20,clean:1,file:"signature.jpg",note:"SSC asks for a 10 to 20 KB JPG and states the size in centimetres, which guides report differently. Type pixels above if your notice gives them. The 2026 forms capture the photograph live, so there is no photo file to prepare."}]},
+ {g:"UPSC",items:[
+  {id:"upsc-photo",n:"Photograph",min:20,max:200,file:"photo.jpg",note:"UPSC asks for a JPG of 20 to 200 KB. Some guides quote 300 KB as the ceiling; staying under 200 satisfies both."},
+  {id:"upsc-sign",n:"Signature (three, stacked)",w:400,h:500,min:20,max:100,clean:1,file:"signature.jpg",note:"UPSC asks for three signatures one below the other in a single image, 20 to 100 KB, with each side between 350 and 500 px."}]},
+ {g:"NTA (JEE Main, NEET UG)",items:[
+  {id:"nta-photo",n:"Passport photograph",min:10,max:200,file:"Photograph.jpg",note:"NTA asks for a JPG of 10 to 200 KB for the 2026 forms."},
+  {id:"nta-sign",n:"Signature",min:10,max:100,clean:1,file:"Signature.jpg",note:"NTA asks for a JPG of 10 to 100 KB for the 2026 forms. Older guides quote a smaller range, so check your brochure."}]},
+ {g:"PAN (Protean / NSDL)",items:[
+  {id:"pan-photo",n:"Photograph",w:197,h:276,max:20,dpi:200,file:"photo.jpg",note:"Protean asks for 3.5 × 2.5 cm at 200 DPI, which is 197 × 276 px. Its pages quote a 20 KB or a 50 KB ceiling depending on the route; 20 KB passes both."},
+  {id:"pan-sign",n:"Signature",w:354,h:157,max:10,dpi:200,clean:1,file:"signature.jpg",note:"Protean asks for 2 × 4.5 cm at 200 DPI, which is 354 × 157 px. Its pages quote a 10 KB or a 50 KB ceiling; 10 KB passes both."}]},
+ {g:"Any other form",items:[
+  {id:"u20",n:"Under 20 KB",max:20,file:"image.jpg",note:"Type the pixel size too if your form states one."},
+  {id:"u50",n:"Under 50 KB",max:50,file:"image.jpg",note:"Type the pixel size too if your form states one."},
+  {id:"u100",n:"Under 100 KB",max:100,file:"image.jpg",note:"Type the pixel size too if your form states one."},
+  {id:"u200",n:"Under 200 KB",max:200,file:"image.jpg",note:"Type the pixel size too if your form states one."},
+  {id:"u500",n:"Under 500 KB",max:500,file:"image.jpg",note:"Type the pixel size too if your form states one."}]}
+];
+var byId={};
+(function(){
+  var sel=$("preset");
+  PRESETS.forEach(function(g){
+    var og=document.createElement("optgroup");og.label=g.g;
+    g.items.forEach(function(p){byId[p.id]=p;var o=document.createElement("option");o.value=p.id;o.textContent=g.g.split(" (")[0]+": "+p.n;og.appendChild(o)});
+    sel.appendChild(og);
+  });
+})();
+
+var st={src:null,zoom:1,cx:.5,cy:.5,blob:null,url:null,file:"photo.jpg"};
+function num(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0}
+function opts(){return {w:Math.round(num("pw")),h:Math.round(num("ph")),min:num("kmin"),max:num("kmax"),clean:$("clean").checked,dpi:(byId[$("preset").value]||{}).dpi||0}}
+function cropRect(a){
+  var W=st.src.width,H=st.src.height; a=a||W/H;
+  var bw=Math.min(W,H*a),bh=bw/a,sw=bw/st.zoom,sh=bh/st.zoom;
+  return {sx:clamp(st.cx*W-sw/2,0,W-sw),sy:clamp(st.cy*H-sh/2,0,H-sh),sw:sw,sh:sh};
+}
+function render(w,h,a,clean){
+  var r=cropRect(a),cur=mk(r.sw,r.sh),x=cur.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,cur.width,cur.height);
+  x.drawImage(st.src,r.sx,r.sy,r.sw,r.sh,0,0,cur.width,cur.height);
+  while(cur.width>w*2&&cur.height>h*2){
+    var half=mk(cur.width/2,cur.height/2),hx=half.getContext("2d");hx.imageSmoothingQuality="high";
+    hx.drawImage(cur,0,0,half.width,half.height);cur=half;
+  }
+  var c=mk(w,h),cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.imageSmoothingQuality="high";
+  cx.drawImage(cur,0,0,w,h); if(clean) cleanInk(cx,w,h); return c;
+}
+function fit(o){
+  var fixed=!!(o.w&&o.h),a=fixed?o.w/o.h:(o.w||o.h?null:null),r=cropRect(a),w,h;
+  if(fixed){w=o.w;h=o.h}
+  else if(o.w){w=o.w;h=Math.round(o.w*r.sh/r.sw)}
+  else if(o.h){h=o.h;w=Math.round(o.h*r.sw/r.sh)}
+  else{var k=Math.min(1,1600/Math.max(r.sw,r.sh));w=Math.round(r.sw*k);h=Math.round(r.sh*k)}
+  var locked=!!(o.w||o.h),maxB=o.max?o.max*KB*0.98:Infinity,minB=o.min?o.min*KB*1.02:0;
+  var pass=0;
+  function attempt(){
+    var c=render(w,h,a,o.clean);
+    if(maxB===Infinity) return toBlob(c,0.92).then(function(b){return {b:b,c:c}});
+    return toBlob(c,0.95).then(function(top){
+      if(top.size<=maxB) return {b:top,c:c};
+      var lo=0.08,hi=0.95,cand=null,i=0;
+      function step(){
+        if(i++>=7) return cand?{b:cand,c:c}:toBlob(c,0.08).then(function(b){return b.size<=maxB?{b:b,c:c}:null});
+        var q=(lo+hi)/2; return toBlob(c,q).then(function(b){ if(b.size<=maxB){cand=b;lo=q}else hi=q; return step() });
+      }
+      return step();
+    }).then(function(res){
+      if(res||locked||++pass>14) return res;
+      w=Math.round(w*0.82);h=Math.round(h*0.82); if(Math.min(w,h)<40) return null; return attempt();
+    });
+  }
+  return attempt().then(function(res){
+    if(!res) return {ok:false,w:w,h:h};
+    return res.b.arrayBuffer().then(function(buf){
+      var bytes=new Uint8Array(buf),padded=false;
+      function finish(){
+        if(bytes.length<minB){bytes=padJpeg(bytes,Math.ceil(minB)-bytes.length);padded=true}
+        if(o.dpi) setDpi(bytes,o.dpi);
+        return {ok:true,blob:new Blob([bytes],{type:"image/jpeg"}),w:w,h:h,size:bytes.length,padded:padded};
+      }
+      if(bytes.length<minB){
+        return toBlob(res.c,1).then(function(b){return b.arrayBuffer()}).then(function(b2){
+          if(b2.byteLength<=maxB&&b2.byteLength>bytes.length) bytes=new Uint8Array(b2); return finish();
+        });
+      }
+      return finish();
+    });
+  });
+}
+function drawCrop(){
+  var o=opts(),a=(o.w&&o.h)?o.w/o.h:st.src.width/st.src.height,cv=$("crop");
+  var cw=440,ch=Math.round(cw/a); if(ch>520){ch=520;cw=Math.round(ch*a)}
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  var r=cropRect(a),x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cw,ch);x.imageSmoothingQuality="high";
+  x.drawImage(st.src,r.sx,r.sy,r.sw,r.sh,0,0,cw,ch);
+}
+var timer=0,token=0;
+function schedule(){ if(!st.src) return; drawCrop(); clearTimeout(timer); timer=setTimeout(run,140) }
+function rangeText(o){ if(o.min&&o.max) return o.min+"–"+o.max+" KB"; if(o.max) return "under "+o.max+" KB"; if(o.min) return "over "+o.min+" KB"; return "" }
+function run(){
+  var o=opts(),my=++token,stamp=$("stamp"),msg=$("photoMsg");
+  if(o.min&&o.max&&o.min>=o.max){stamp.className="stamp bad";stamp.textContent="Check sizes";msg.className="msg bad";msg.textContent="Min KB must be smaller than Max KB.";$("savePhoto").disabled=true;return}
+  stamp.className="stamp";stamp.textContent="Working";
+  fit(o).then(function(res){
+    if(my!==token) return;
+    if(!res.ok){
+      st.blob=null;$("savePhoto").disabled=true;stamp.className="stamp bad";stamp.textContent="Too big";
+      $("outDims").textContent=res.w+" × "+res.h+" px";$("outSize").textContent="–";
+      msg.className="msg bad";msg.textContent="This could not get under "+o.max+" KB at "+res.w+" × "+res.h+" px. Raise Max KB or use smaller pixels.";return;
+    }
+    st.blob=res.blob; if(st.url) URL.revokeObjectURL(st.url); st.url=URL.createObjectURL(res.blob); $("outImg").src=st.url;
+    $("outDims").textContent=res.w+" × "+res.h+" px";$("outSize").textContent=fmtKB(res.size);
+    var rt=rangeText(o);stamp.className="stamp ok";stamp.textContent=rt?"Fits "+rt:"Ready";
+    msg.className="msg";msg.textContent=res.padded?"The picture was smaller than the minimum, so empty data was added to reach it. The image itself is unchanged.":"";
+    $("savePhoto").disabled=false;
+  }).catch(function(){ if(my!==token) return; stamp.className="stamp bad";stamp.textContent="Error";msg.className="msg bad";msg.textContent="Something went wrong while resizing. Try a different image." });
+}
+function applyPreset(){
+  var p=byId[$("preset").value]; if(!p) return;
+  $("pw").value=p.w||"";$("ph").value=p.h||"";$("kmin").value=p.min||"";$("kmax").value=p.max||"";
+  $("clean").checked=!!p.clean;$("presetNote").textContent=p.note||"";st.file=p.file||"image.jpg";
+  schedule();
+}
+function samplePortrait(){
+  var c=mk(900,1100),x=c.getContext("2d");
+  x.fillStyle="#e9eef3";x.fillRect(0,0,900,1100);
+  x.fillStyle="#34507a";x.beginPath();x.ellipse(450,1120,360,330,0,0,Math.PI*2);x.fill();
+  x.fillStyle="#f4f6f8";x.beginPath();x.moveTo(380,800);x.lineTo(450,900);x.lineTo(520,800);x.closePath();x.fill();
+  x.fillStyle="#c79a78";x.fillRect(395,640,110,180);
+  x.beginPath();x.ellipse(450,470,170,210,0,0,Math.PI*2);x.fill();
+  x.fillStyle="#2a2320";x.beginPath();x.ellipse(450,330,185,130,0,Math.PI,Math.PI*2);x.fill();x.fillRect(265,320,370,60);
+  x.fillStyle="rgba(22,32,58,.55)";x.font="600 64px sans-serif";x.textAlign="center";x.fillText("SAMPLE",450,1010);
+  return c;
+}
+$("preset").addEventListener("change",applyPreset);
+["pw","ph","kmin","kmax"].forEach(function(id){$(id).addEventListener("input",schedule)});
+$("clean").addEventListener("change",schedule);
+$("zoom").addEventListener("input",function(){st.zoom=parseFloat(this.value)||1;schedule()});
+(function(){
+  var cv=$("crop"),drag=null;
+  cv.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+  cv.addEventListener("pointermove",function(e){
+    if(!drag||!st.src) return; var o=opts(),a=(o.w&&o.h)?o.w/o.h:null,r=cropRect(a),b=cv.getBoundingClientRect();
+    st.cx=clamp((r.sx+r.sw/2-(e.clientX-drag.x)*r.sw/b.width)/st.src.width,0,1);
+    st.cy=clamp((r.sy+r.sh/2-(e.clientY-drag.y)*r.sh/b.height)/st.src.height,0,1);
+    drag={x:e.clientX,y:e.clientY};schedule();
+  });
+  var end=function(){drag=null;cv.style.cursor="grab"};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+})();
+wireDrop($("dropPhoto"),$("filePhoto"),$("pickPhoto"),function(files){
+  fileToCanvas(files[0]).then(function(c){st.src=c;st.zoom=1;st.cx=.5;st.cy=.5;$("zoom").value=1;$("photoName").textContent=files[0].name;schedule()})
+  .catch(function(){$("photoMsg").className="msg bad";$("photoMsg").textContent=UNREADABLE});
+});
+$("savePhoto").addEventListener("click",function(){ if(st.blob) save(st.file,st.blob,$("photoMsg")) });
+st.src=samplePortrait();applyPreset();
+
+/* ---------- hide ID digits ---------- */
+var mk_={src:null,rects:[],draft:null};
+function drawMask(){
+  var cv=$("maskCv"),s=mk_.src,k=Math.min(1,1000/s.width);
+  var w=Math.round(s.width*k),h=Math.round(s.height*k); if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  var x=cv.getContext("2d");x.drawImage(s,0,0,w,h);x.fillStyle="#000";
+  mk_.rects.concat(mk_.draft?[mk_.draft]:[]).forEach(function(r){x.fillRect(r.x*w,r.y*h,r.w*w,r.h*h)});
+}
+function sampleCard(){
+  var c=mk(860,540),x=c.getContext("2d");
+  x.fillStyle="#f7f4ec";x.fillRect(0,0,860,540);x.fillStyle="#34507a";x.fillRect(0,0,860,70);
+  x.fillStyle="#fff";x.font="600 26px sans-serif";x.fillText("SAMPLE CARD · NOT A REAL ID",28,45);
+  x.fillStyle="#cfd6de";x.fillRect(40,120,190,240);x.fillStyle="#8894a6";x.beginPath();x.ellipse(135,205,48,58,0,0,7);x.fill();x.beginPath();x.ellipse(135,360,85,75,0,Math.PI,Math.PI*2);x.fill();
+  x.fillStyle="#1c2433";x.font="500 28px sans-serif";x.fillText("Name: Sample Name",270,170);x.fillText("Year of birth: 0000",270,220);
+  x.font="600 54px monospace";var num="0000 0000 1234",nx=160,ny=470;x.fillText(num,nx,ny);
+  var w8=x.measureText("0000 0000").width;
+  mk_.rects=[{x:(nx-10)/860,y:(ny-52)/540,w:(w8+20)/860,h:66/540}];
+  return c;
+}
+(function(){
+  var cv=$("maskCv"),start=null;
+  function pt(e){var b=cv.getBoundingClientRect();return {x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1)}}
+  cv.addEventListener("pointerdown",function(e){start=pt(e);cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener("pointermove",function(e){ if(!start) return; var p=pt(e);
+    mk_.draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(p.x-start.x),h:Math.abs(p.y-start.y)};drawMask()});
+  var end=function(){ if(mk_.draft&&mk_.draft.w>0.01&&mk_.draft.h>0.01) mk_.rects.push(mk_.draft); mk_.draft=null;start=null;drawMask() };
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+})();
+$("maskUndo").addEventListener("click",function(){mk_.rects.pop();drawMask()});
+$("maskClear").addEventListener("click",function(){mk_.rects=[];drawMask()});
+wireDrop($("dropMask"),$("fileMask"),$("pickMask"),function(files){
+  fileToCanvas(files[0],3000).then(function(c){mk_.src=c;mk_.rects=[];$("maskName").textContent=files[0].name;$("maskMsg").textContent="";drawMask()})
+  .catch(function(){$("maskMsg").className="msg bad";$("maskMsg").textContent=UNREADABLE});
+});
+$("saveMask").addEventListener("click",function(){
+  var m=$("maskMsg"); if(!mk_.rects.length){m.className="msg warn";m.textContent="Draw at least one box over the digits first.";return}
+  var s=mk_.src,c=mk(s.width,s.height),x=c.getContext("2d");x.drawImage(s,0,0);x.fillStyle="#000";
+  mk_.rects.forEach(function(r){x.fillRect(Math.floor(r.x*c.width),Math.floor(r.y*c.height),Math.ceil(r.w*c.width),Math.ceil(r.h*c.height))});
+  toBlob(c,0.9).then(function(b){save("id-masked.jpg",b,m)});
+});
+mk_.src=sampleCard();drawMask();
+
+/* ---------- make one PDF ---------- */
+var items=[];
+function renderList(){
+  var ul=$("pdfList");ul.textContent="";
+  items.forEach(function(it,i){
+    var li=document.createElement("li"),k=document.createElement("span"),n=document.createElement("span");
+    k.className="kind";k.textContent=it.kind==="pdf"?"PDF":"Photo";n.className="nm";n.textContent=it.name;li.appendChild(k);li.appendChild(n);
+    [["↑","Move up",function(){if(i>0){items.splice(i-1,0,items.splice(i,1)[0]);renderList()}}],
+     ["↓","Move down",function(){if(i<items.length-1){items.splice(i+1,0,items.splice(i,1)[0]);renderList()}}],
+     ["✕","Remove",function(){items.splice(i,1);renderList()}]].forEach(function(b){
+      var bt=document.createElement("button");bt.type="button";bt.textContent=b[0];bt.setAttribute("aria-label",b[1]+": "+it.name);bt.addEventListener("click",b[2]);li.appendChild(bt)});
+    ul.appendChild(li);
+  });
+  $("pdfEmpty").hidden=items.length>0;$("savePdf").disabled=!items.length;$("pdfStamp").hidden=true;
+}
+wireDrop($("dropPdf"),$("filePdf"),$("pickPdf"),function(files){
+  var m=$("pdfMsg");m.textContent="";m.className="msg";
+  files.reduce(function(p,f){return p.then(function(){
+    var isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);
+    if(isPdf) return f.arrayBuffer().then(function(b){items.push({kind:"pdf",name:f.name,bytes:new Uint8Array(b)})});
+    return fileToCanvas(f,2400).then(function(c){items.push({kind:"img",name:f.name,src:c})})
+      .catch(function(){m.className="msg bad";m.textContent=f.name+" could not be read as a picture or PDF."});
+  })},Promise.resolve()).then(renderList);
+});
+function buildPdf(q,scale){
+  var P=window.PDFLib;
+  return P.PDFDocument.create().then(function(doc){
+    return items.reduce(function(p,it){return p.then(function(){
+      if(it.kind==="pdf") return P.PDFDocument.load(it.bytes).then(function(s){return doc.copyPages(s,s.getPageIndices())}).then(function(pg){pg.forEach(function(x){doc.addPage(x)})});
+      var k=Math.min(1,1654*scale/Math.max(it.src.width,it.src.height)),c=mk(it.src.width*k,it.src.height*k),x=c.getContext("2d");
+      x.imageSmoothingQuality="high";x.drawImage(it.src,0,0,c.width,c.height);
+      return toBlob(c,q).then(function(b){return b.arrayBuffer()}).then(function(buf){return doc.embedJpg(buf)}).then(function(im){
+        var land=c.width>c.height,pw=land?841.89:595.28,ph=land?595.28:841.89,m=18,f=Math.min((pw-2*m)/c.width,(ph-2*m)/c.height);
+        var page=doc.addPage([pw,ph]);page.drawImage(im,{x:(pw-c.width*f)/2,y:(ph-c.height*f)/2,width:c.width*f,height:c.height*f});
+      });
+    })},Promise.resolve()).then(function(){return doc.save()});
+  });
+}
+$("savePdf").addEventListener("click",function(){
+  var m=$("pdfMsg"),stamp=$("pdfStamp"),btn=$("savePdf"),max=parseFloat($("pdfMax").value)||0;
+  if(!window.PDFLib){m.className="msg bad";m.textContent="The PDF part of this page did not load. Check your connection and reload.";return}
+  btn.disabled=true;m.className="msg";m.textContent="Building…";stamp.hidden=true;
+  var tries=[[.85,1],[.7,1],[.55,1],[.55,.75],[.4,.75],[.4,.55],[.3,.55],[.3,.4],[.2,.3]],hasImg=items.some(function(i){return i.kind==="img"}),i=0,last=null;
+  function next(){
+    return buildPdf(tries[i][0],tries[i][1]).then(function(bytes){
+      last=bytes; if(!max||bytes.length<=max*KB||!hasImg||++i>=tries.length) return bytes; return next();
+    });
+  }
+  next().then(function(bytes){
+    btn.disabled=false;stamp.hidden=false;
+    var fits=!max||bytes.length<=max*KB;
+    stamp.className="stamp "+(fits?"ok":"bad");stamp.textContent=(fits?(max?"Fits under "+max+" KB":"Ready"):"Over "+max+" KB")+" · "+fmtKB(bytes.length);
+    if(!fits){m.className="msg bad";m.textContent=hasImg?"Even at the lowest quality this is over the limit. Remove a page or raise the limit.":"PDF pages cannot be shrunk here. Raise the limit or add the pages as photos instead.";return}
+    return save("documents.pdf",new Blob([bytes],{type:"application/pdf"}),m);
+  }).catch(function(){btn.disabled=false;m.className="msg bad";m.textContent="One of the PDFs could not be opened. It may be password protected. Remove it and try again."});
+});
+renderList();
+
+/* ---------- tabs ---------- */
+var TABS=["photo","mask","pdf"];
+function show(){
+  var h=(location.hash||"").replace("#",""); if(TABS.indexOf(h)<0) h="photo";
+  TABS.forEach(function(t){$("panel-"+t).hidden=t!==h;$("tab-"+t).setAttribute("aria-current",t===h?"true":"false")});
+}
+window.addEventListener("hashchange",show);show();
+})();
+</script>
+</body>
+</html>
